@@ -135,13 +135,11 @@ footer{border-top:1px solid var(--line);padding:2rem 0;text-align:center}
 <script>
 "use strict";
 
-/* ---------- DATA TYPES ----------
-   string, number, boolean, array and object are all used below. */
-const LOW_STOCK = 20;          // number
-const GST_RATE = 0.12;         // number (12% tax)
+const LOW_STOCK = 20;
+const GST_RATE = 0.12;
 const EXPIRY_WARNING_DAYS = 90;
-const pharmacyName = "PharmaFlow"; // string
-const medicines = [            // array of objects
+const pharmacyName = "PharmaFlow";
+const medicines = [
   { name: "Paracetamol 500mg", price: 25.5,  stock: 120, expiry: "2027-08-31", needsRx: false },
   { name: "Amoxicillin 250mg", price: 84,    stock: 8,   expiry: "2027-02-28", needsRx: true  },
   { name: "Cetirizine 10mg",   price: 32.75, stock: 45,  expiry: "2026-12-01", needsRx: false },
@@ -151,9 +149,9 @@ const medicines = [            // array of objects
 ];
 
 const $ = id => document.getElementById(id);
-const money = n => "₹" + n.toFixed(2);   // Number method
+const money = n => "₹" + n.toFixed(2);
 
-/* ---------- CONDITIONAL STATEMENTS: greeting by time of day ---------- */
+/* Greeting by time of day */
 const hour = new Date().getHours();
 let timeOfDay;
 if (hour < 12) timeOfDay = "Good morning";
@@ -161,13 +159,13 @@ else if (hour < 17) timeOfDay = "Good afternoon";
 else timeOfDay = "Good evening";
 $("greet").textContent = timeOfDay + ", " + pharmacyName;
 
-/* ---------- STRINGS AND STRING METHODS: search ---------- */
+/* Search */
 function searchMedicines(text) {
-  const term = text.trim().toLowerCase();            // trim + toLowerCase
-  if (term.length === 0) return null;                // empty input
+  const term = text.trim().toLowerCase();
+  if (term.length === 0) return null;
   return medicines.filter(m => {
     const name = m.name.toLowerCase();
-    return name.startsWith(term) || name.includes(term); // startsWith + includes
+    return name.startsWith(term) || name.includes(term);
   });
 }
 
@@ -177,14 +175,14 @@ $("q").addEventListener("input", e => {
   if (found === null) { out.textContent = "Type a name to search."; return; }
   if (found.length === 0) { out.innerHTML = '<span class="bad">No medicine found.</span>'; return; }
   out.innerHTML = found.map(m => {
-    const code = m.name.slice(0, 3).toUpperCase() + String(Math.round(m.price)).padStart(4, "0"); // slice, toUpperCase, padStart
+    const code = m.name.slice(0, 3).toUpperCase() + String(Math.round(m.price)).padStart(4, "0");
     const stockText = m.stock > 0 ? m.stock + " in stock" : "Out of stock";
     return `<div class="row"><span>${m.name}<br><small>Code ${code}${m.needsRx ? " · Rx only" : ""}</small></span><span>${money(m.price)}<br><small>${stockText}</small></span></div>`;
   }).join("");
 });
 $("searchOut").textContent = "Type a name to search.";
 
-/* ---------- NUMBERS, OPERATORS, EXPRESSIONS + CONDITIONALS: billing ---------- */
+/* Billing */
 medicines.forEach((m, i) => {
   const opt = document.createElement("option");
   opt.value = i;
@@ -197,32 +195,29 @@ function calculateBill() {
   const m = medicines[Number($("med").value)];
   const qty = parseInt($("qty").value, 10);
   const age = parseInt($("age").value, 10);
-  const hasRx = $("rx").checked;                      // boolean
+  const hasRx = $("rx").checked;
 
-  // validation with comparison and logical operators
-  if (isNaN(qty) || qty < 1 || !Number.isInteger(qty)) { out.innerHTML = '<span class="bad">Enter a whole quantity of 1 or more.</span>'; return; }
+  if (isNaN(qty) || qty < 1) { out.innerHTML = '<span class="bad">Enter a whole quantity of 1 or more.</span>'; return; }
   if (isNaN(age) || age < 0 || age > 120) { out.innerHTML = '<span class="bad">Enter a valid age.</span>'; return; }
   if (m.stock === 0) { out.innerHTML = `<span class="bad">${m.name} is out of stock.</span>`; return; }
   if (qty > m.stock) { out.innerHTML = `<span class="bad">Only ${m.stock} left in stock.</span>`; return; }
   if (m.needsRx && !hasRx) { out.innerHTML = '<span class="bad">A prescription is required for this medicine.</span>'; return; }
 
-  // arithmetic expressions
   const subtotal = m.price * qty;
 
-  // discount rules: if / else if / else
   let discountRate;
   if (subtotal >= 500) discountRate = 0.10;
   else if (subtotal >= 200) discountRate = 0.05;
   else discountRate = 0;
 
-  const isSenior = age >= 60;                         // boolean expression
-  if (isSenior) discountRate += 0.02;                 // assignment operator
+  const isSenior = age >= 60;
+  if (isSenior) discountRate += 0.02;
 
   const discount = subtotal * discountRate;
   const taxable = subtotal - discount;
   const gst = taxable * GST_RATE;
   const total = taxable + gst;
-  const left = m.stock - qty;                         // remaining stock
+  const left = m.stock - qty;
 
   out.innerHTML =
     `<div class="row"><span>${qty} × ${money(m.price)}</span><span>${money(subtotal)}</span></div>` +
@@ -233,7 +228,7 @@ function calculateBill() {
 }
 $("billBtn").addEventListener("click", calculateBill);
 
-/* ---------- BOOLEANS + CONDITIONALS: stock and expiry alerts ---------- */
+/* Stock and expiry alerts */
 function daysUntil(dateString) {
   const msPerDay = 1000 * 60 * 60 * 24;
   return Math.ceil((new Date(dateString) - new Date()) / msPerDay);
@@ -257,7 +252,7 @@ function getStatus(m) {
 let needAttention = 0;
 $("alertBody").innerHTML = medicines.map(m => {
   const s = getStatus(m);
-  if (s.cls !== "ok") needAttention++;                // increment operator
+  if (s.cls !== "ok") needAttention++;
   const when = s.days < 0 ? Math.abs(s.days) + " days ago" : s.days + " days";
   return `<tr><td>${m.name}</td><td>${m.stock}</td><td>${when}</td><td class="tag ${s.cls}">${s.text}</td></tr>`;
 }).join("");
